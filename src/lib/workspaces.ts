@@ -24,11 +24,13 @@ export const WORKSPACES: WorkspaceConfig[] = [
   {
     id: "student-3",
     name: "Vojta",
-    description: "Built to experiment and explore.",
+    description: "Little Wok — a Chinese kitchen menu, shared with the classroom API.",
     icon: "gamepad",
     accent: "#ffbd74",
     accentSoft: "rgba(255, 189, 116, 0.12)",
     accentLine: "rgba(255, 189, 116, 0.34)",
+    appHref: "/little-wok",
+    appLabel: "Visit Little Wok",
   },
   {
     id: "student-4",
