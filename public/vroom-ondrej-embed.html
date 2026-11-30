@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Ondřejova garáž — Vroom</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #171a15;
+        background: #f4f2ec;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: #f4f2ec; }
+      button { font: inherit; }
+      .vroom-embed { max-width: 1120px; margin: 0 auto; padding: clamp(20px, 5vw, 48px); }
+      .vroom-embed__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 25px; }
+      .vroom-embed__eyebrow { margin: 0 0 8px; color: #62675f; font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+      .vroom-embed__title { margin: 0; font-size: clamp(27px, 5vw, 42px); font-weight: 680; letter-spacing: -.055em; line-height: 1; }
+      .vroom-embed__title span { color: #536c3a; }
+      .vroom-embed__caption { margin: 10px 0 0; color: #62675f; font-size: 14px; line-height: 1.5; }
+      .vroom-embed__refresh { flex: 0 0 auto; border: 1px solid rgb(23 26 21 / 16%); border-radius: 999px; padding: 10px 15px; background: #fff; color: #171a15; font-size: 12px; font-weight: 650; cursor: pointer; }
+      .vroom-embed__refresh:hover { background: #e9eddf; }
+      .vroom-embed__refresh:focus-visible { outline: 3px solid #536c3a; outline-offset: 2px; }
+      .vroom-embed__status { min-height: 22px; margin: 0 0 14px; color: #62675f; font-size: 13px; }
+      .vroom-embed__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 16px; }
+      .vroom-card { overflow: hidden; border: 1px solid rgb(23 26 21 / 12%); border-radius: 20px; background: #fff; }
+      .vroom-card__photo { position: relative; display: grid; aspect-ratio: 1.6; place-items: center; overflow: hidden; background: radial-gradient(circle at 74% 30%, rgb(214 242 110 / 40%), transparent 24%), linear-gradient(135deg, #e9e8df, #d5ded3); }
+      .vroom-card__photo img { width: 100%; height: 100%; object-fit: cover; }
+      .vroom-card__year { position: absolute; top: 12px; left: 12px; padding: 6px 10px; border-radius: 999px; background: #171a15; color: #fff; font-size: 11px; font-weight: 700; }
+      .vroom-card__body { padding: 18px; }
+      .vroom-card__make { margin: 0 0 4px; color: #62675f; font-size: 10px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+      .vroom-card__name { margin: 0; font-size: 20px; font-weight: 680; letter-spacing: -.035em; }
+      .vroom-card__price { margin: 14px 0 0; color: #243a2f; font-size: 18px; font-weight: 750; }
+      .vroom-card__details { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 12px; color: #62675f; font-size: 12px; }
+      .vroom-card__description { margin: 13px 0 0; color: #62675f; font-size: 13px; line-height: 1.55; }
+      .vroom-embed__empty, .vroom-embed__error { border: 1px dashed rgb(23 26 21 / 20%); border-radius: 18px; padding: 32px 18px; background: rgb(255 255 255 / 55%); color: #62675f; font-size: 14px; line-height: 1.6; text-align: center; }
+      .vroom-embed__error { border-style: solid; border-color: rgb(150 40 30 / 20%); background: #fff5f2; color: #7b2b21; }
+      @media (max-width: 540px) {
+        .vroom-embed__head { align-items: flex-start; flex-direction: column; }
+        .vroom-embed__refresh { align-self: flex-start; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="vroom-embed" aria-labelledby="vroom-embed-title">
+      <header class="vroom-embed__head">
+        <div>
+          <p class="vroom-embed__eyebrow">Vroom · Connected World</p>
+          <h1 class="vroom-embed__title" id="vroom-embed-title">Ondřejova garáž<span>.</span></h1>
+          <p class="vroom-embed__caption">Živý přehled aut z workspace student-2.</p>
+        </div>
+        <button class="vroom-embed__refresh" id="vroom-refresh" type="button">Obnovit nabídku</button>
+      </header>
+      <p class="vroom-embed__status" id="vroom-status" role="status" aria-live="polite">Načítám nabídku…</p>
+      <section class="vroom-embed__grid" id="vroom-grid" aria-label="Auta v nabídce"></section>
+    </main>
+    <script>
+      (() => {
+        const endpoint = "https://api-vercel-three-peach.vercel.app/api/workspaces/student-2/records";
+        const grid = document.getElementById("vroom-grid");
+        const status = document.getElementById("vroom-status");
+        const refresh = document.getElementById("vroom-refresh");
+        const damageLabels = { none: "Bez poškození", minor: "Drobné poškození", major: "Větší poškození" };
+        const money = new Intl.NumberFormat("cs-CZ", { style: "currency", currency: "CZK", maximumFractionDigits: 0 });
+        const number = new Intl.NumberFormat("cs-CZ");
+
+        function safeImageUrl(value) {
+          try {
+            const url = new URL(value);
+            return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
+          } catch {
+            return "";
+          }
+        }
+
+        function carData(value) {
+          return value && typeof value === "object" && !Array.isArray(value) &&
+            typeof value.make === "string" && typeof value.model === "string" &&
+            typeof value.price === "number" && typeof value.year === "number" &&
+            ["none", "minor", "major"].includes(value.damage) &&
+            (value.mileage === null || value.mileage === undefined || typeof value.mileage === "number") &&
+            typeof value.fuel === "string" && typeof value.imageUrl === "string" &&
+            typeof value.description === "string" ? value : null;
+        }
+
+        function element(tag, className, text) {
+          const node = document.createElement(tag);
+          if (className) node.className = className;
+          if (text !== undefined) node.textContent = text;
+          return node;
+        }
+
+        function renderCard(record) {
+          const data = carData(record && record.data);
+          if (!data) return null;
+          const article = element("article", "vroom-card");
+          const photo = element("div", "vroom-card__photo");
+          const imageUrl = safeImageUrl(data.imageUrl);
+          if (imageUrl) {
+            const image = element("img", "", "");
+            image.src = imageUrl;
+            image.alt = data.make + " " + data.model;
+            image.loading = "lazy";
+            image.referrerPolicy = "no-referrer";
+            photo.append(image);
+          } else {
+            photo.append(element("span", "", "Fotografie není k dispozici"));
+          }
+          photo.append(element("span", "vroom-card__year", String(data.year)));
+          article.append(photo);
+
+          const body = element("div", "vroom-card__body");
+          body.append(element("p", "vroom-card__make", data.make));
+          body.append(element("h2", "vroom-card__name", data.model));
+          body.append(element("p", "vroom-card__price", money.format(data.price)));
+          const details = element("div", "vroom-card__details");
+          details.append(element("span", "", typeof data.mileage === "number" ? number.format(data.mileage) + " km" : "Nájezd neuveden"));
+          details.append(element("span", "", data.fuel || "Palivo neuvedeno"));
+          details.append(element("span", "", damageLabels[data.damage]));
+          body.append(details);
+          if (data.description) body.append(element("p", "vroom-card__description", data.description));
+          article.append(body);
+          return article;
+        }
+
+        async function loadInventory() {
+          refresh.disabled = true;
+          status.textContent = "Načítám nabídku…";
+          status.className = "vroom-embed__status";
+          grid.replaceChildren();
+          try {
+            const response = await fetch(endpoint, { cache: "no-store" });
+            if (!response.ok) throw new Error("Server vrátil stav " + response.status + ".");
+            const records = await response.json();
+            if (!Array.isArray(records)) throw new Error("Odpověď API nemá očekávaný formát.");
+            let visible = 0;
+            records.forEach((record) => {
+              const card = renderCard(record);
+              if (card) {
+                grid.append(card);
+                visible += 1;
+              }
+            });
+            status.textContent = visible + (visible === 1 ? " vůz v nabídce" : " vozů v nabídce");
+            if (visible === 0) {
+              grid.append(element("p", "vroom-embed__empty", "Garáž zatím čeká na první auto. Až Ondřej přidá inzerát, zobrazí se zde po obnovení stránky."));
+            }
+          } catch (error) {
+            const message = error instanceof Error ? error.message : "Nabídku se nepodařilo načíst.";
+            status.textContent = "Nabídka není dostupná.";
+            grid.append(element("p", "vroom-embed__error", message + " Zkuste nabídku obnovit později."));
+          } finally {
+            refresh.disabled = false;
+          }
+        }
+
+        refresh.addEventListener("click", loadInventory);
+        loadInventory();
+      })();
+    </script>
+  </body>
+</html>
