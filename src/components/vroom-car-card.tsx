@@ -23,6 +23,7 @@ export function VroomCarCard({ record, onEdit, onDelete, onOffer }: VroomCarCard
             src={imageUrl}
             alt={`${data.make} ${data.model}`}
             loading="lazy"
+            referrerPolicy="no-referrer"
             className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.035]"
           />
         ) : (
