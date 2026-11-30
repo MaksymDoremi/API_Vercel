@@ -41,9 +41,22 @@ function WorkspaceCard({ workspace }: { workspace: WorkspaceConfig & { recordCou
             <p className="text-2xl font-semibold tabular-nums" style={{ color: "var(--workspace-accent)" }}>{workspace.recordCount}</p>
             <p className="mt-0.5 text-xs text-muted-foreground">{workspace.recordCount === 1 ? "record" : "records"} · {formatTimestamp(workspace.lastUpdated)}</p>
           </div>
-          <Link href={`/workspaces/${workspace.id}`} className={buttonVariants({ variant: "outline", size: "sm", className: "rounded-full border-border/80 bg-background/40" })}>
-            Explore <ArrowUpRight data-icon="inline-end" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {workspace.appHref ? (
+              <>
+                <Link href={workspace.appHref} className={buttonVariants({ variant: "outline", size: "sm", className: "rounded-full border-[var(--workspace-line)] bg-[var(--workspace-soft)]" })}>
+                  {workspace.appLabel ?? "Open app"} <ArrowUpRight data-icon="inline-end" />
+                </Link>
+                <Link href={`/workspaces/${workspace.id}`} className="rounded-full px-2 py-2 text-xs text-muted-foreground transition-colors hover:text-foreground">
+                  Records
+                </Link>
+              </>
+            ) : (
+              <Link href={`/workspaces/${workspace.id}`} className={buttonVariants({ variant: "outline", size: "sm", className: "rounded-full border-border/80 bg-background/40" })}>
+                Explore <ArrowUpRight data-icon="inline-end" />
+              </Link>
+            )}
+          </div>
         </div>
       </CardContent>
     </Card>

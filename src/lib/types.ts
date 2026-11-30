@@ -24,6 +24,8 @@ export interface WorkspaceConfig {
   accent: string;
   accentSoft: string;
   accentLine: string;
+  appHref?: string;
+  appLabel?: string;
 }
 
 export interface WorkspaceSummary extends WorkspaceConfig {
