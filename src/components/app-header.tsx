@@ -3,6 +3,8 @@ import { Braces, CircleHelp, Code2, Radio } from "lucide-react";
 
 const navigation = [
   { href: "/", label: "Workspaces" },
+  { href: "/vroom", label: "Vroom" },
+  { href: "/meme-o-meter", label: "Meme-o-meter" },
   { href: "/playground", label: "API playground" },
   { href: "/docs", label: "API guide" },
 ];
@@ -31,7 +33,7 @@ export function AppHeader() {
             </span>
           </Link>
 
-          <div className="flex items-center gap-1 rounded-full border border-border/70 bg-card/70 p-1">
+          <div className="hidden items-center gap-1 rounded-full border border-border/70 bg-card/70 p-1 md:flex">
             {navigation.map((item) => (
               <Link
                 key={item.href}
@@ -42,6 +44,7 @@ export function AppHeader() {
               </Link>
             ))}
           </div>
+          <Link href="/vroom" className="rounded-full border border-primary/20 bg-primary/10 px-3 py-2 text-xs font-semibold text-primary md:hidden">Vroom</Link>
 
           <div className="hidden items-center gap-2 rounded-full border border-border/70 bg-card/70 px-3 py-2 text-xs text-muted-foreground md:flex">
             <Radio aria-hidden="true" className="size-3.5 text-primary" />

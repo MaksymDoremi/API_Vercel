@@ -4,11 +4,13 @@ export const WORKSPACES: WorkspaceConfig[] = [
   {
     id: "student-1",
     name: "Adéla",
-    description: "A little corner of the connected world.",
+    description: "Meme-o-meter — Jak moc jsi online? Otestuj svůj přehled internetových memů.",
     icon: "code",
-    accent: "#8bf0c8",
-    accentSoft: "rgba(139, 240, 200, 0.12)",
-    accentLine: "rgba(139, 240, 200, 0.34)",
+    accent: "#d8fa62",
+    accentSoft: "rgba(216, 250, 98, 0.12)",
+    accentLine: "rgba(216, 250, 98, 0.34)",
+    appHref: "/meme-o-meter",
+    appLabel: "Play Meme-o-meter",
   },
   {
     id: "student-2",
@@ -22,11 +24,13 @@ export const WORKSPACES: WorkspaceConfig[] = [
   {
     id: "student-3",
     name: "Vojta",
-    description: "Built to experiment and explore.",
+    description: "Little Wok — a Chinese kitchen menu, shared with the classroom API.",
     icon: "gamepad",
     accent: "#ffbd74",
     accentSoft: "rgba(255, 189, 116, 0.12)",
     accentLine: "rgba(255, 189, 116, 0.34)",
+    appHref: "/little-wok",
+    appLabel: "Visit Little Wok",
   },
   {
     id: "student-4",
