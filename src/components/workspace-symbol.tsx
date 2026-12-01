@@ -1,4 +1,4 @@
-import { Code2, Gamepad2, Music2, Palette, Rocket } from "lucide-react";
+import { Code2, Flag, Gamepad2, Music2, Palette, Rocket } from "lucide-react";
 import type { WorkspaceConfig } from "@/lib/types";
 
 const icons = {
@@ -7,6 +7,7 @@ const icons = {
   gamepad: Gamepad2,
   music: Music2,
   rocket: Rocket,
+  flag: Flag,
 };
 
 export function WorkspaceSymbol({

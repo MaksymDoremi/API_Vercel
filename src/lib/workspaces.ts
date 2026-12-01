@@ -35,11 +35,13 @@ export const WORKSPACES: WorkspaceConfig[] = [
   {
     id: "student-4",
     name: "Vašek",
-    description: "Small projects, big imagination.",
-    icon: "music",
-    accent: "#ff8ca7",
-    accentSoft: "rgba(255, 140, 167, 0.12)",
-    accentLine: "rgba(255, 140, 167, 0.34)",
+    description: "Paddock — a live motorsport roster of drivers and teams across six series.",
+    icon: "flag",
+    accent: "#e5a64c",
+    accentSoft: "rgba(229, 166, 76, 0.12)",
+    accentLine: "rgba(229, 166, 76, 0.34)",
+    appHref: "/paddock",
+    appLabel: "Visit Paddock",
   },
   {
     id: "student-5",
