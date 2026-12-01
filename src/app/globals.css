@@ -141,6 +141,29 @@ a {
   }
 }
 
+.paddock-page {
+  --paddock-paper: #f2efe8;
+  --paddock-ink: #171a19;
+  --paddock-muted: #69716c;
+  --paddock-accent: #e7b43c;
+  --paddock-line: #d9d5cb;
+  color: var(--paddock-ink);
+}
+
+.paddock-card-fallback {
+  background:
+    radial-gradient(circle at 72% 28%, rgb(231 180 60 / 32%), transparent 24%),
+    linear-gradient(145deg, #d9d5cb, #b9c0b9);
+}
+
+.paddock-card-fallback span {
+  color: rgb(23 26 25 / 72%);
+  font-size: clamp(4rem, 11vw, 8rem);
+  font-weight: 800;
+  letter-spacing: -0.09em;
+  line-height: 1;
+}
+
 .dark {
   --background: oklch(0.13 0.025 250);
   --foreground: oklch(0.95 0.015 165);
