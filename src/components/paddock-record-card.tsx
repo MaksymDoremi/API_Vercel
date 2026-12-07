@@ -6,7 +6,7 @@ import { Heart, MoveUpRight, UsersRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { paddockInitials, safePaddockImageUrl, type PaddockRecord } from "@/lib/paddock";
+import type { PaddockRecord } from "@/lib/paddock";
 
 interface PaddockRecordCardProps {
   record: PaddockRecord;
@@ -17,7 +17,7 @@ interface PaddockRecordCardProps {
 
 export function PaddockRecordCard({ record, favorite, onFavorite, onOpen }: PaddockRecordCardProps) {
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
-  const imageUrl = safePaddockImageUrl(record.data.imageUrl);
+  const imageUrl = record.data.imageUrl;
   const imageUnavailable = !imageUrl || imageUrl === failedImageUrl;
 
   return (
@@ -34,7 +34,7 @@ export function PaddockRecordCard({ record, favorite, onFavorite, onOpen }: Padd
           />
         ) : (
           <div className="paddock-card-fallback flex size-full items-center justify-center" aria-hidden="true">
-            <span>{paddockInitials(record.data.name)}</span>
+            <span>{record.data.symbol}</span>
           </div>
         )}
         <div className="absolute inset-x-4 top-4 flex items-start justify-between gap-2">
@@ -51,6 +51,7 @@ export function PaddockRecordCard({ record, favorite, onFavorite, onOpen }: Padd
             <Heart aria-hidden="true" className={favorite ? "fill-[#bb4432] text-[#bb4432]" : ""} />
           </Button>
         </div>
+        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1" style={{ backgroundColor: record.data.teamColor }} />
         {record.data.number && (
           <span className="absolute bottom-4 left-4 rounded-full bg-[#e7b43c] px-3 py-1.5 text-xs font-bold tracking-wide text-[#171a19]">#{record.data.number}</span>
         )}
@@ -69,7 +70,7 @@ export function PaddockRecordCard({ record, favorite, onFavorite, onOpen }: Padd
           </span>
         </div>
         <p className="mt-2 min-h-5 truncate text-sm text-[#69716c]">
-          {record.data.recordType === "driver" ? record.data.team || record.data.country || "Independent driver" : record.data.country || "Racing team"}
+          {record.data.subtitle || (record.data.recordType === "driver" ? "Driver" : "Racing team")}
         </p>
         <div className="mt-auto flex items-center justify-between gap-3 border-t border-[#e6e2d8] pt-4">
           <span className="text-xs font-medium text-[#727873]">{record.data.country || "Open profile"}</span>

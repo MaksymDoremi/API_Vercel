@@ -17,7 +17,7 @@ import { PaddockKeyDialog } from "@/components/paddock-key-dialog";
 import { PaddockRecordCard } from "@/components/paddock-record-card";
 import { fetchJson, forgetClassroomKey, getSavedClassroomKey, saveClassroomKey } from "@/lib/client-api";
 import { usePaddockFavorites } from "@/lib/paddock-favorites";
-import { PADDOCK_CATEGORIES, parsePaddockRecord, type PaddockKind, type PaddockRecord, type PaddockRecordData } from "@/lib/paddock";
+import { PADDOCK_CATEGORIES, parsePaddockRecord, type PaddockEntryData, type PaddockKind, type PaddockRecord } from "@/lib/paddock";
 import type { RecordDto } from "@/lib/types";
 
 const endpoint = "https://api-vercel-three-peach.vercel.app/api/workspaces/student-4/records";
@@ -57,20 +57,25 @@ export function PaddockMarketplace() {
   );
   const driversCount = records.filter((record) => record.data.recordType === "driver").length;
   const teamsCount = records.length - driversCount;
+  const favoriteRecordIds = useMemo(
+    () => new Set(records.filter((record) => favoriteIds.includes(record.data.slug || record.id) || favoriteIds.includes(record.id)).map((record) => record.id)),
+    [favoriteIds, records],
+  );
   const visibleRecords = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase("en");
     return records
-      .filter((record) => {
-        const searchable = `${record.data.name} ${record.data.team} ${record.data.country} ${record.data.category} ${record.data.description}`.toLocaleLowerCase("en");
+      .filter(({ id, data }) => {
+        const searchable = [data.name, data.subtitle, data.team, data.country, data.category, data.description, data.number]
+          .join(" ").toLocaleLowerCase("en");
         return (
           (!normalizedQuery || searchable.includes(normalizedQuery)) &&
-          (categoryFilter === "all" || record.data.category === categoryFilter) &&
-          (profileFilter === "all" || record.data.recordType === profileFilter) &&
-          (!favoritesOnly || favoriteIds.includes(record.id))
+          (categoryFilter === "all" || data.category === categoryFilter) &&
+          (profileFilter === "all" || data.recordType === profileFilter) &&
+          (!favoritesOnly || favoriteRecordIds.has(id))
         );
       })
-      .sort((a, b) => a.data.name.localeCompare(b.data.name, "en"));
-  }, [categoryFilter, favoriteIds, favoritesOnly, profileFilter, query, records]);
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }, [categoryFilter, favoriteRecordIds, favoritesOnly, profileFilter, query, records]);
 
   function openNewProfile() {
     setEditingRecord(null);
@@ -150,7 +155,7 @@ export function PaddockMarketplace() {
     void sendMutation(pendingMutation, key);
   }
 
-  function submitProfile(recordData: PaddockRecordData) {
+  function submitProfile(recordData: PaddockEntryData) {
     if (!editingRecord && (data?.length ?? 0) >= 100) {
       setActionError("This workspace has reached the 100-record limit.");
       return;
@@ -207,7 +212,7 @@ export function PaddockMarketplace() {
             <Link href="/" className="hidden text-xs font-medium text-[#69716c] transition-colors hover:text-[#171a19] sm:inline-flex">Connected World</Link>
             <Button type="button" variant="outline" onClick={() => setFavoritesOnly((value) => !value)} aria-pressed={favoritesOnly} className={`cursor-pointer rounded-full border-[#d9d5cb] bg-white px-3 text-[#171a19] hover:bg-[#efede6] ${favoritesOnly ? "ring-2 ring-[#e7b43c]/60" : ""}`}>
               <Heart data-icon="inline-start" className={favoritesOnly ? "fill-[#bb4432] text-[#bb4432]" : ""} />
-              <span className="hidden sm:inline">Favorites</span><span className="tabular-nums">{favoriteIds.length}</span>
+              <span className="sr-only sm:not-sr-only">Favorites</span><span className="tabular-nums">{favoriteRecordIds.size}</span>
             </Button>
             <Button type="button" onClick={openNewProfile} className="cursor-pointer rounded-full bg-[#171a19] px-3 text-white hover:bg-[#303635] sm:px-4">
               <Plus data-icon="inline-start" /> <span className="hidden sm:inline">Add profile</span><span className="sm:hidden">Add</span>
@@ -322,7 +327,7 @@ export function PaddockMarketplace() {
             </div>
           ) : visibleRecords.length > 0 ? (
             <div className="mt-6 grid items-start gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              {visibleRecords.map((record) => <PaddockRecordCard key={record.id} record={record} favorite={favoriteIds.includes(record.id)} onFavorite={(record) => toggleFavorite(record.id)} onOpen={setDetailRecord} />)}
+              {visibleRecords.map((record) => <PaddockRecordCard key={record.data.slug || record.id} record={record} favorite={favoriteRecordIds.has(record.id)} onFavorite={(record) => toggleFavorite(record.data.slug, record.id)} onOpen={setDetailRecord} />)}
             </div>
           ) : records.length === 0 ? (
             <div className="mt-6 rounded-[1.65rem] border border-[#d9d5cb] bg-white/70">
