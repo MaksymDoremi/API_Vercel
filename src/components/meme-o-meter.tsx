@@ -13,7 +13,6 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { forgetClassroomKey, getSavedClassroomKey, saveClassroomKey } from "@/lib/client-api";
 import {
   API_BASE_URL,
   ATTEMPT_HISTORY_LIMIT,
@@ -160,6 +159,7 @@ export function MemeOMeter() {
   const [keyInput, setKeyInput] = useState("");
   const [keyError, setKeyError] = useState("");
   const [writeBusy, setWriteBusy] = useState(false);
+  const classroomKey = useRef<string | null>(null);
   const writeLock = useRef(false);
   const answerLock = useRef(false);
   const transitionTimer = useRef<number | null>(null);
@@ -181,9 +181,10 @@ export function MemeOMeter() {
     }
 
     try {
+      const latestRecords = await fetchStudentRecords();
       if (write.kind === "attempt") {
         const normalizedName = write.run.playerName.trim().toLocaleLowerCase();
-        const existing = (records ?? []).find((record) => record.data.playerName.toLocaleLowerCase() === normalizedName);
+        const existing = latestRecords.find((record) => record.data.playerName.toLocaleLowerCase() === normalizedName);
         const previous = existing?.data;
         const history = [write.run.attempt, ...(previous?.history ?? [])].slice(0, ATTEMPT_HISTORY_LIMIT);
         const nextData: MemeQuizData = {
@@ -201,7 +202,7 @@ export function MemeOMeter() {
         });
         const payload = await readApiMessage(response);
         if (response.status === 401) {
-          forgetClassroomKey();
+          classroomKey.current = null;
           setPendingWrite(write);
           setKeyInput("");
           setKeyError("Klíč nebyl přijat. Zkontroluj ho a zkus to znovu.");
@@ -220,7 +221,7 @@ export function MemeOMeter() {
       }
 
       const sampleProfiles = makeSampleProfiles();
-      const existingNames = new Set((records ?? []).map((record) => record.data.playerName.toLocaleLowerCase()));
+      const existingNames = new Set(latestRecords.map((record) => record.data.playerName.toLocaleLowerCase()));
       let added = 0;
       let skipped = 0;
       for (const profile of sampleProfiles) {
@@ -237,7 +238,7 @@ export function MemeOMeter() {
         });
         const payload = await readApiMessage(response);
         if (response.status === 401) {
-          forgetClassroomKey();
+          classroomKey.current = null;
           setPendingWrite(write);
           setKeyInput("");
           setKeyError("Klíč nebyl přijat. Zkontroluj ho a zkus to znovu.");
@@ -267,12 +268,12 @@ export function MemeOMeter() {
       writeLock.current = false;
       setWriteBusy(false);
     }
-  }, [mutate, records]);
+  }, [mutate]);
 
   const requestWrite = useCallback((write: PendingWrite) => {
     setPendingWrite(write);
     setNotice(null);
-    const savedKey = getSavedClassroomKey();
+    const savedKey = classroomKey.current;
     if (savedKey) {
       void executeWrite(write, savedKey);
       return;
@@ -394,20 +395,20 @@ export function MemeOMeter() {
       setKeyError("Zadej classroom write key.");
       return;
     }
-    saveClassroomKey(key);
+    classroomKey.current = key;
     setKeyDialogOpen(false);
     setKeyInput("");
     setKeyError("");
     if (pendingWrite) {
       void executeWrite(pendingWrite, key);
     } else {
-      setNotice({ kind: "success", text: "Klíč je uložený jen v této kartě prohlížeče." });
+      setNotice({ kind: "success", text: "Klíč zůstane v paměti jen do obnovení nebo opuštění stránky." });
     }
   }
 
   function forgetKey() {
-    forgetClassroomKey();
-    setNotice({ kind: "success", text: "Uložený klíč byl odstraněn z této karty prohlížeče." });
+    classroomKey.current = null;
+    setNotice({ kind: "success", text: "Klíč byl odstraněn z paměti stránky." });
   }
 
   return (
@@ -538,14 +539,14 @@ export function MemeOMeter() {
           <section className="mt-6 flex flex-col gap-4 rounded-2xl border border-[#31372d] bg-[#191d17]/70 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
             <div className="flex items-start gap-3">
               <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#d8fa62]/10 text-[#d8fa62]"><ShieldCheck aria-hidden="true" className="size-4" /></div>
-              <div><h2 className="text-sm font-semibold">Tvoje data zůstávají součástí Connected World</h2><p className="mt-1 max-w-2xl text-xs leading-5 text-[#929a89]">Aplikace čte a zapisuje pouze workspace student-1. API key se posílá v hlavičce X-API-Key a po ručním zadání se drží jen v sessionStorage této karty.</p></div>
+              <div><h2 className="text-sm font-semibold">Tvoje data zůstávají součástí Connected World</h2><p className="mt-1 max-w-2xl text-xs leading-5 text-[#929a89]">Aplikace čte a zapisuje pouze workspace student-1. Čtení je veřejné; klíč se posílá jen při zápisu v hlavičce X-API-Key.</p></div>
             </div>
             <Link href="/workspaces/student-1" className={buttonVariants({ variant: "ghost", size: "sm", className: "shrink-0 rounded-full text-[#d8fa62] hover:bg-[#d8fa62]/10 hover:text-[#efffc0]" })}>Zobrazit data <ArrowUpRight data-icon="inline-end" /></Link>
           </section>
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-[10px] text-[#6f7868]">
             <span>MEME-O-METER · ADÉLA · STUDENT-1</span>
-            <span>Časovač: easy 25 s · medium 17 s · hard 11 s</span>
+            <span>Časovač: easy {TIMER_SECONDS.Easy} s · medium {TIMER_SECONDS.Medium} s · hard {TIMER_SECONDS.Hard} s</span>
           </div>
         </div>
       </main>
@@ -555,7 +556,7 @@ export function MemeOMeter() {
           <DialogHeader>
             <div className="mb-1 flex size-10 items-center justify-center rounded-xl bg-[#d8fa62]/10 text-[#d8fa62]"><KeyRound aria-hidden="true" className="size-5" /></div>
             <DialogTitle className="text-xl">Připoj výsledek k žebříčku</DialogTitle>
-            <DialogDescription className="text-sm leading-6 text-[#a9b09f]">Pro zápis do sdíleného API zadej classroom write key. Neukládáme ho do zdrojového kódu ani do profilu; po ručním zadání zůstane jen v sessionStorage této karty.</DialogDescription>
+            <DialogDescription className="text-sm leading-6 text-[#a9b09f]">Pro zápis do sdíleného API zadej classroom write key. Po ručním zadání zůstane jen v paměti této stránky. Po obnovení stránky ho zadej znovu.</DialogDescription>
           </DialogHeader>
           <form onSubmit={submitKey} className="flex flex-col gap-4">
             <FieldGroup>
