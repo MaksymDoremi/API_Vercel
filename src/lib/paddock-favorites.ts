@@ -45,9 +45,11 @@ function saveFavorites(next: string[]): void {
 export function usePaddockFavorites() {
   const favoriteIds = useSyncExternalStore(subscribe, readFavorites, () => EMPTY_FAVORITES);
 
-  function toggleFavorite(recordId: string) {
+  function toggleFavorite(slug: string, recordId: string) {
     const current = readFavorites();
-    saveFavorites(current.includes(recordId) ? current.filter((id) => id !== recordId) : [...current, recordId]);
+    const key = slug || recordId;
+    const alreadySaved = current.includes(key) || current.includes(recordId);
+    saveFavorites(alreadySaved ? current.filter((id) => id !== key && id !== recordId) : [...current, key]);
   }
 
   return { favoriteIds, toggleFavorite };

@@ -3,42 +3,58 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { PADDOCK_CATEGORIES, type PaddockKind, type PaddockRecord, type PaddockRecordData } from "@/lib/paddock";
+import { PADDOCK_CATEGORIES, paddockInitials, paddockSeriesId, safePaddockImageUrl, type PaddockEntryData, type PaddockKind, type PaddockRecord } from "@/lib/paddock";
 
 interface PaddockEditorDialogProps {
   open: boolean;
   record: PaddockRecord | null;
   busy: boolean;
   onOpenChange: (open: boolean) => void;
-  onSave: (data: PaddockRecordData) => void;
+  onSave: (data: PaddockEntryData) => void;
 }
 
 export function PaddockEditorDialog({ open, record, busy, onOpenChange, onSave }: PaddockEditorDialogProps) {
   const [kind, setKind] = useState<PaddockKind>(record?.data.recordType ?? "driver");
-  const [category, setCategory] = useState<string>(record?.data.category ?? PADDOCK_CATEGORIES[0]);
+  const [category, setCategory] = useState<string>(record ? (paddockSeriesId(record.data.category) ? record.data.category : "") : PADDOCK_CATEGORIES[0]);
   const [name, setName] = useState(record?.data.name ?? "");
+  const [subtitle, setSubtitle] = useState(record?.data.subtitle ?? "");
   const [team, setTeam] = useState(record?.data.team ?? "");
   const [number, setNumber] = useState(record?.data.number ?? "");
   const [country, setCountry] = useState(record?.data.country ?? "");
   const [imageUrl, setImageUrl] = useState(record?.data.imageUrl ?? "");
+  const [imageError, setImageError] = useState("");
   const [description, setDescription] = useState(record?.data.description ?? "");
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const series = paddockSeriesId(category);
+    if (!series || !name.trim()) return;
+
+    const imageInput = imageUrl.trim();
+    const image = safePaddockImageUrl(imageInput, imageInput === record?.data.imageUrl);
+    if (imageInput && !image) {
+      setImageError("Enter a valid HTTPS image URL without credentials.");
+      return;
+    }
+
+    const imageSource = image && image === record?.data.imageUrl ? record.data.imageSource : "";
     onSave({
-      ...(record?.data ?? {}),
-      recordType: kind,
-      category: category.trim(),
+      slug: record?.data.slug || `${series}-${record?.id ?? crypto.randomUUID()}`,
+      series,
+      type: kind,
       name: name.trim(),
-      team: team.trim(),
+      subtitle: subtitle.trim(),
       number: number.trim(),
-      country: country.trim(),
-      imageUrl: imageUrl.trim(),
-      description: description.trim(),
-      teamColor: record?.data.teamColor ?? "",
+      symbol: record?.data.symbol || paddockInitials(name),
+      accent: record?.data.teamColor ?? "#d4ff36",
+      ...(image ? { image } : {}),
+      ...(imageSource ? { imageSource } : {}),
+      ...(kind === "driver" && team.trim() ? { team: team.trim() } : {}),
+      ...(country.trim() ? { country: country.trim() } : {}),
+      ...(description.trim() ? { description: description.trim() } : {}),
     });
   }
 
@@ -63,13 +79,18 @@ export function PaddockEditorDialog({ open, record, busy, onOpenChange, onSave }
             </Field>
             <Field>
               <FieldLabel htmlFor="paddock-category">Series</FieldLabel>
-              <select id="paddock-category" value={category} onChange={(event) => setCategory(event.target.value)} className="h-11 w-full rounded-lg border border-[#d9d5cb] bg-white px-3 text-sm text-[#171a19] outline-none focus-visible:ring-2 focus-visible:ring-[#e7b43c]/50">
+              <select id="paddock-category" required value={category} onChange={(event) => setCategory(event.target.value)} className="h-11 w-full rounded-lg border border-[#d9d5cb] bg-white px-3 text-sm text-[#171a19] outline-none focus-visible:ring-2 focus-visible:ring-[#e7b43c]/50">
+                <option value="" disabled>Select a racing series</option>
                 {PADDOCK_CATEGORIES.map((item) => <option key={item} value={item}>{item}</option>)}
               </select>
             </Field>
             <Field className="sm:col-span-2">
               <FieldLabel htmlFor="paddock-name">Name</FieldLabel>
-              <Input id="paddock-name" required maxLength={100} value={name} onChange={(event) => setName(event.target.value)} className={inputClassName} placeholder={kind === "team" ? "e.g. Scuderia Ferrari" : "e.g. Max Verstappen"} />
+              <Input id="paddock-name" required pattern={".*\\S.*"} maxLength={100} value={name} onChange={(event) => setName(event.target.value)} className={inputClassName} placeholder={kind === "team" ? "e.g. Scuderia Ferrari" : "e.g. Max Verstappen"} />
+            </Field>
+            <Field className="sm:col-span-2">
+              <FieldLabel htmlFor="paddock-subtitle">Roster subtitle</FieldLabel>
+              <Input id="paddock-subtitle" maxLength={160} value={subtitle} onChange={(event) => setSubtitle(event.target.value)} className={inputClassName} placeholder={kind === "team" ? "e.g. Maranello · Italy" : "e.g. Oracle Red Bull Racing"} />
             </Field>
             {kind === "driver" && (
               <Field>
@@ -85,9 +106,10 @@ export function PaddockEditorDialog({ open, record, busy, onOpenChange, onSave }
               <FieldLabel htmlFor="paddock-country">Country</FieldLabel>
               <Input id="paddock-country" maxLength={80} value={country} onChange={(event) => setCountry(event.target.value)} className={inputClassName} placeholder="e.g. Netherlands" />
             </Field>
-            <Field className="sm:col-span-2">
+            <Field className="sm:col-span-2" data-invalid={Boolean(imageError)}>
               <FieldLabel htmlFor="paddock-image">Image URL</FieldLabel>
-              <Input id="paddock-image" type="url" maxLength={1500} value={imageUrl} onChange={(event) => setImageUrl(event.target.value)} className={inputClassName} placeholder="https://…" />
+              <Input id="paddock-image" type="url" maxLength={1500} value={imageUrl} aria-invalid={Boolean(imageError)} aria-describedby={imageError ? "paddock-image-error" : undefined} onChange={(event) => { setImageUrl(event.target.value); setImageError(""); }} className={inputClassName} placeholder="https://…" />
+              {imageError && <FieldError id="paddock-image-error">{imageError}</FieldError>}
             </Field>
             <Field className="sm:col-span-2">
               <FieldLabel htmlFor="paddock-description">Short introduction</FieldLabel>
