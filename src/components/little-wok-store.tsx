@@ -15,7 +15,7 @@ import { LittleWokKeyDialog } from "@/components/little-wok-key-dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fetchJson } from "@/lib/client-api";
-import { CartLine, DishData, formatKronor, getOrderDetails, isOrderRecord, LittleWokDish, parseDishRecord } from "@/lib/little-wok";
+import { CartLine, DishData, formatKronor, getOrderDetails, isOrderRecord, LittleWokDish, parseDishRecord, serializeDishData } from "@/lib/little-wok";
 import type { RecordDto } from "@/lib/types";
 
 const recordsEndpoint = "https://api-vercel-three-peach.vercel.app/api/workspaces/student-3/records";
@@ -125,7 +125,7 @@ export function LittleWokStore() {
       if (mutation.kind === "samples") {
         const { SAMPLE_DISHES } = await import("@/lib/little-wok");
         for (const dish of SAMPLE_DISHES) {
-          const body = JSON.stringify({ data: dish });
+          const body = JSON.stringify({ data: serializeDishData(dish) });
           if (new TextEncoder().encode(body).byteLength > 8 * 1024) throw new Error("A sample dish exceeds the API's 8 KB limit.");
           await send("POST", recordsEndpoint, body);
           sampleCount += 1;
@@ -177,7 +177,7 @@ export function LittleWokStore() {
   }
 
   function submitDish(dataToSave: DishData) {
-    const body = JSON.stringify({ data: dataToSave });
+    const body = JSON.stringify({ data: serializeDishData(dataToSave) });
     if (new TextEncoder().encode(body).byteLength > 8 * 1024) {
       setActionError("This dish exceeds the API's 8 KB record limit. Shorten its description and try again.");
       return;
@@ -208,10 +208,12 @@ export function LittleWokStore() {
   function placeOrder() {
     if (!cart.length) return;
     const items = cart.map(({ id, name, quantity, price }) => ({ id, name, quantity, unitPrice: price }));
+    const totalCzk = cart.reduce((sum, line) => sum + line.price * line.quantity, 0);
     const body = JSON.stringify({ data: {
       recordType: "order",
       items,
-      total: cart.reduce((sum, line) => sum + line.price * line.quantity, 0),
+      totalCzk,
+      total: totalCzk,
       status: "placed",
       placedAt: new Date().toISOString(),
     } });
@@ -368,10 +370,10 @@ export function LittleWokStore() {
             <p className="text-xs text-[#817466]">Shared from student-3 · no real payments</p>
           </div>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {orders.slice(0, 3).map((order) => {
+            {orders.slice(0, 5).map((order) => {
               const detail = getOrderDetails(order);
               return <article key={order.id} className="rounded-2xl border border-[#e8ded0] bg-[#fffaf2] p-4">
-                <div className="flex items-center justify-between gap-3"><span className="inline-flex items-center gap-2 text-sm font-semibold text-[#51463c]"><Clock3 aria-hidden="true" className="size-4 text-[#a44a35]" />{formatOrderDate(order.createdAt)}</span><span className="text-sm font-bold text-[#b73c29]">{formatKronor(detail.total)}</span></div>
+                <div className="flex items-center justify-between gap-3"><span className="inline-flex items-center gap-2 text-sm font-semibold text-[#51463c]"><Clock3 aria-hidden="true" className="size-4 text-[#a44a35]" />{formatOrderDate(detail.placedAt)}</span><span className="text-sm font-bold text-[#b73c29]">{formatKronor(detail.total)}</span></div>
                 <p className="mt-2 text-sm text-[#766a5e]">{detail.itemCount} {detail.itemCount === 1 ? "dish" : "dishes"} · fictional classroom order</p>
               </article>;
             })}

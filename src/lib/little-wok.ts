@@ -51,11 +51,21 @@ function stringValue(value: unknown, fallback: string): string {
   return typeof value === "string" && value.trim() ? value.trim() : fallback;
 }
 
+function readNumber(value: unknown): number {
+  return typeof value === "number" || (typeof value === "string" && value.trim())
+    ? Number(value)
+    : Number.NaN;
+}
+
+export function serializeDishData(dish: DishData) {
+  return { ...dish, priceCzk: dish.price };
+}
+
 export function parseDishRecord(record: RecordDto): LittleWokDish | null {
   const source = asObject(record.data);
   if (!source || source.recordType !== "dish") return null;
 
-  const price = typeof source.price === "number" ? source.price : Number(source.price);
+  const price = readNumber(source.priceCzk ?? source.price);
   const name = stringValue(source.name ?? source.title ?? source.label, "Untitled dish");
   if (!Number.isFinite(price) || price <= 0) return null;
 
@@ -83,16 +93,21 @@ export function isOrderRecord(record: RecordDto): boolean {
   return source?.recordType === "order";
 }
 
-export function getOrderDetails(record: RecordDto): { itemCount: number; total: number } {
+export function getOrderDetails(record: RecordDto): { itemCount: number; total: number; placedAt: string } {
   const source = asObject(record.data);
   const items = Array.isArray(source?.items) ? source.items : [];
   const itemCount = items.reduce((sum, item) => {
     const row = asObject(item);
-    const quantity = Number(row?.quantity ?? 0);
+    const quantity = readNumber(row?.quantity);
     return sum + (Number.isFinite(quantity) && quantity > 0 ? quantity : 0);
   }, 0);
-  const total = Number(source?.total ?? 0);
-  return { itemCount, total: Number.isFinite(total) && total >= 0 ? total : 0 };
+  const total = readNumber(source?.totalCzk ?? source?.total);
+  const placedAt = source?.placedAt;
+  return {
+    itemCount,
+    total: Number.isFinite(total) && total >= 0 ? total : 0,
+    placedAt: typeof placedAt === "string" && Number.isFinite(Date.parse(placedAt)) ? placedAt : record.createdAt,
+  };
 }
 
 export const SAMPLE_DISHES: DishData[] = [
