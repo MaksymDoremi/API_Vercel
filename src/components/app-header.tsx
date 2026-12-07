@@ -4,6 +4,7 @@ import { Braces, CircleHelp, Code2, Radio } from "lucide-react";
 const navigation = [
   { href: "/", label: "Workspaces" },
   { href: "/vroom", label: "Vroom" },
+  { href: "/paddock", label: "Paddock" },
   { href: "/meme-o-meter", label: "Meme-o-meter" },
   { href: "/playground", label: "API playground" },
   { href: "/docs", label: "API guide" },

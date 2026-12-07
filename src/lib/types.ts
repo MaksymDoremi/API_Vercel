@@ -20,7 +20,7 @@ export interface WorkspaceConfig {
   id: WorkspaceId;
   name: string;
   description: string;
-  icon: "code" | "palette" | "gamepad" | "music" | "rocket";
+  icon: "code" | "palette" | "gamepad" | "music" | "rocket" | "flag";
   accent: string;
   accentSoft: string;
   accentLine: string;
