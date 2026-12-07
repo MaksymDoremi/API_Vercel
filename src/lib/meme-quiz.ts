@@ -45,9 +45,9 @@ export const QUIZ_LENGTH = 5;
 export const ATTEMPT_HISTORY_LIMIT = 20;
 
 export const TIMER_SECONDS: Record<Difficulty, number> = {
-  Easy: 25,
-  Medium: 17,
-  Hard: 11,
+  Easy: 20,
+  Medium: 16,
+  Hard: 12,
 };
 
 export const CATEGORY_OPTIONS: Array<{
@@ -66,9 +66,9 @@ export const DIFFICULTY_OPTIONS: Array<{
   label: string;
   description: string;
 }> = [
-  { value: "Easy", label: "Easy", description: "25 sekund na otázku" },
-  { value: "Medium", label: "Medium", description: "17 sekund na otázku" },
-  { value: "Hard", label: "Hard", description: "11 sekund na otázku" },
+  { value: "Easy", label: "Easy", description: `${TIMER_SECONDS.Easy} sekund na otázku` },
+  { value: "Medium", label: "Medium", description: `${TIMER_SECONDS.Medium} sekund na otázku` },
+  { value: "Hard", label: "Hard", description: `${TIMER_SECONDS.Hard} sekund na otázku` },
 ];
 
 export const QUIZ_QUESTIONS: QuizQuestion[] = [
